@@ -1,0 +1,314 @@
+/* 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh */
+/*
+ * UI tokens — the one place a UI token is given a value.
+ *
+ * Every token is defined in both theme blocks. A token that exists in only one
+ * block is not a token: the other theme silently falls back to whatever the
+ * property inherits, which is how a text hierarchy disappears without an error.
+ *
+ * The exception is layering (z-index): stacking is theme-independent, so each
+ * `--layer-*` token is defined **once**, in `:root` only — never copied into the
+ * light block. A second copy is the same number in two places waiting to drift.
+ *
+ * Consumers must reference these names and never write `var(--token, #hex)`.
+ * The default belongs here, not at the call site: five copies of the same
+ * fallback is five different colours waiting to drift apart.
+ */
+
+:root {
+  /* Secondary text: one step below `--text`, one step above `--muted`. */
+  --text-secondary: #b8c0cc;
+  /* Separator that must not compete with `--border`. */
+  --border-subtle: #1c1f26;
+  /* Status colours. Used for text and icons, never as the only carrier of meaning. */
+  --success: #3fbf6f;
+  /*
+   * `--caution`: stale data, degraded behaviour, something to look at. It is not
+   * an error, so it is not `--danger`. One value for the whole app — the three
+   * older fallbacks (`#c48a1a` / `#c48a2a` / `#c28b2a`) collapse here, and the
+   * `#c48a2a` spelling was a typo.
+   */
+  --caution: #c48a1a;
+  /*
+   * `--info`: **direction, not quality.** Used where a number points up or down relative to an
+   * expectation (`预期差`) — "below" reads cool, "above" reads warm (`--caution`). It never means
+   * good or bad: a higher-than-expected CPI is bad for rates and good for nothing; employment is
+   * the other way round. Red/green would state a verdict the data does not carry.
+   * Dark theme value is the chip fill with deep text (6.5:1); light theme value is the ink for
+   * border+text (5.2:1) — as a light-theme fill with deep text it only reaches 3.6:1, so light
+   * chips outline instead of fill.
+   */
+  --info: #6ea0dd;
+  /*
+   * `--info-mark`: a **non-text** informational mark (today: the options-expiry blue line on the
+   * month cell's top edge). Not `--info` — that one means direction (below expectation); this one
+   * carries no verdict, it only marks a channel. Never text, never a filled background behind text.
+   * Both values are measured against the three fills that cell can have (`--surface`, accent 6%,
+   * accent 12%): 5.61 / 4.87 / 4.09 dark, 4.84 / 4.48 / 4.13 light — all above the 3:1 graphic
+   * floor. `tokens.test.ts` holds the ratchet; dark fails when moved darker toward the fill,
+   * light when moved lighter.
+   */
+  --info-mark: #4c8dff;
+
+  /*
+   * Metric type scale: readings only (a single number or a very short label),
+   * never a sentence. One size more and every dashboard invents its own 26/28/30.
+   */
+  --font-metric-sm: 24px;
+  --font-metric-md: 30px;
+  --font-metric-lg: 42px;
+
+  /*
+   * Reading type scale: the two list-row tiers and the group heading between them, each with its
+   * line height. Body copy is `--font-body`; a row's title uses it too, because a list row's title
+   * is body text — the row is told apart by weight and colour, not by a third size.
+   *
+   * Why the values are here and not in each product: the same row shape appears in the shell's
+   * lists and in product pages, and the shell cannot read a product token. One definition serves
+   * both, so "the title is 12 and the meta is 11" has exactly one place to be true.
+   *
+   * `--line-*` is a **line height**, never a border: borders are `--border*`. Unitless, so it
+   * scales with the size above it instead of pinning a pixel ratio that goes stale when the size
+   * changes.
+   *
+   * Weights are not tokens — there are exactly four, written as `font-weight` literals:
+   * 400 body / meta, 500 row title, 600 group heading, 650 a figure or a strong emphasis inside
+   * running text. 620 / 680 / 700 / 750 are not a fifth tier; they are "a bit bolder" and fold
+   * back into these four.
+   */
+  --font-body: 12px;
+  --line-body: 1.5;
+  --font-meta: 11px;
+  --line-meta: 1.5;
+  --font-section: 11.5px;
+  --line-section: 1.6;
+  /* 卡片 / 区块标题：13 / 1.4。此前 ui-rules 记为「缺 token、按临时值写」，合并卡要 13 时
+     处处写字面量，字号门禁就会随卡增加而涨——所以补成 token（2026-11-22，Chief）。 */
+  --font-card-title: 13px;
+  --line-card-title: 1.4;
+
+  /*
+   * Motion: durations and easing live here and nowhere else. A component that writes `180ms` or
+   * its own `@keyframes` is not allowed to; it reads these. The media query at the bottom zeroes
+   * every one of them in one place when the reader asked the system for less motion.
+   */
+  --motion-feedback: 120ms; /* hover, press, colour changes */
+  --motion-enter: 180ms; /* a surface arriving: drawer, modal */
+  --motion-exit: 120ms; /* leaving is faster: the reader already decided */
+  --motion-overlay: 150ms; /* the scrim fading in or out */
+  --motion-toast-in: 160ms;
+  --motion-toast-out: 120ms;
+  --motion-spin: 720ms; /* the one repeating motion in the app: the loading ring */
+  --ease-feedback: ease-out;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.2, 0, 0, 1);
+
+  /*
+   * `--surface-raised`: a surface that has come forward from the container it sits on —
+   * the selected segment, a raised chip, a table header, a quote or conclusion block.
+   *
+   * It is not an alias of `--surface-strong`: that token is *darker* than the container in the
+   * dark theme (#191d23 against #222832), so anything using it read as pressed in, not raised.
+   * The direction has to be the same in both themes — raised means lighter — so each theme
+   * states its own value here instead of inheriting one from the other.
+   */
+  --surface-raised: #333b48; /* container --surface-soft #222832 → 1.31 */
+
+  /*
+   * `--scrim`: the colour of a dimming layer drawn in front of the page.
+   *
+   * It exists because a layer we draw ourselves needs the same value antd paints its own masks
+   * with. Before this there were two numbers — `rgba(0, 0, 0, 0.45)` baked into antd and
+   * `rgb(0 0 0 / 58%)` written twice inside one product — and no source for the next layer.
+   *
+   * **Colour only.** Position, inset, `z-index` and whatever a click on the layer does stay with
+   * the layer itself: the layers that consume this token are all click-to-close, but they arrive
+   * at different geometry — one is sized to the pane and stacks inside it, one covers the window —
+   * so a component would have to take all of that back as props, the escape hatch this library
+   * refuses. (An earlier draft of this note said one layer "is not clickable"; the product added
+   * click-to-close to it, which is exactly the kind of fact that must not live in a colour comment.)
+   *
+   * 45% is antd's shipped mask (`colorBgMask`) and the value the user has already seen on every
+   * modal and drawer, so no surface changes because a token was introduced. `tokens.test.ts`
+   * holds the ratchet that this and `colorBgMask` are the same rgba — one value, not two.
+   *
+   * Both theme blocks state the same number on purpose: measured, a black mask dims the page by
+   * 1.04–1.05 in the dark theme at any alpha between 45% and 65%, so a separate dark value would
+   * buy a second source and no visible difference. What is visible there is the text behind the
+   * mask getting darker, and one number covers that.
+   */
+  --scrim: rgb(0 0 0 / 45%);
+
+  /* Legacy aliases kept so existing rules resolve; they add no new colour. */
+  --text-primary: var(--text-strong);
+  --panel: var(--surface);
+  --surface-2: var(--surface-soft);
+  /* `--warning` is the pre-2026-11 name of `--caution`; kept as an alias, not a second yellow. */
+  --warning: var(--caution);
+
+  /*
+   * Layering. Theme-independent: defined once, here.
+   *
+   * The one sequence, in ascending order — antd modal/drawer **1000** (inline from rc-dialog,
+   * not a token we can own) → `--layer-modal-top` **1150** → agent dock button **1180**
+   * (`--layer-agent-dock`) → context menu **1200** → over-drawer Modal **1500** → toast **1600**.
+   *
+   * 1180 是用户 2026-12-10 02:20 定的：「这颗悬浮钮的层级应该最高」。它要压过页面卡片、
+   * 页签内容、产品抽屉面板与抽屉遮罩（antd 遮罩 1000），所以必须高于 1000；同时**低于右键菜单
+   * 1200**——在角落弹出的菜单仍要盖住它。
+   * 原生 `WebContentsView` 永远画在网页之上，网页里的 z-index 管不到它：AI 抽屉打开时这颗钮
+   * 本来就自己让开（`useBypassDrawerOpen`），页签持有视图且两者重叠时它会被视图盖住——这是
+   * 唯一做不到的地方，不许声称「已压过原生视图」。
+   *
+   * 1150 is "stack on top of a modal without closing it" (the policy drawer over the indicator
+   * drawer). It must stay above 1000 and **below the context menu 1200**: a menu opened inside
+   * that layer still has to cover it. 1500 is a different case (a modal above the menu) and is
+   * not merged in.
+   *
+   * Known consequence, not a defect: the event-detail layer is 1200 (same as the menu), so
+   * opening a detail from inside the policy drawer puts the detail above it — later-opened wins.
+   */
+  --layer-modal-top: 1150;
+  --layer-agent-dock: 1180;
+  /*
+   * 卡片状态灯（`CardStatusLight`）的四档色阶。
+   * 每一档是同一个色相由白到深的一组：core（透亮核）/ hi（亮部）/ wash（洗色）/
+   * mid（中间色）/ body（主体）/ edge（边缘）/ deep（加深）/ glow（外圈光）。
+   * 深色主题的值取自用户 2026-12-09 给的参考文件（12.27px 的球，霓虹色）；
+   * 浅色主题是同一色相压深的一套，保证主体与边缘对白底 ≥4.5:1。
+   */
+  --csl-tone-ok-core: #f6fff2;
+  --csl-tone-ok-hi: #e2ffd6;
+  --csl-tone-ok-wash: rgba(176, 255, 164, 0.7);
+  --csl-tone-ok-mid: #b4ffaa;
+  --csl-tone-ok-body: #86f890;
+  --csl-tone-ok-edge: #62f274;
+  --csl-tone-ok-deep: #48ea5e;
+  --csl-tone-ok-glow: #6eff82;
+
+  --csl-tone-warn-core: #fffdf2;
+  --csl-tone-warn-hi: #fff6cc;
+  --csl-tone-warn-wash: rgba(255, 240, 170, 0.75);
+  --csl-tone-warn-mid: #fff1a8;
+  --csl-tone-warn-body: #ffea86;
+  --csl-tone-warn-edge: #ffe478;
+  --csl-tone-warn-deep: #ffdc62;
+  --csl-tone-warn-glow: #ffdc5a;
+
+  --csl-tone-bad-core: #fff6f3;
+  --csl-tone-bad-hi: #ffe0d8;
+  --csl-tone-bad-wash: rgba(255, 176, 160, 0.7);
+  --csl-tone-bad-mid: #ffb0a2;
+  --csl-tone-bad-body: #ff8a78;
+  --csl-tone-bad-edge: #ff7462;
+  --csl-tone-bad-deep: #ff6452;
+  --csl-tone-bad-glow: #ff7860;
+
+  /* 灰档参考里没有：同一套结构配中性灰，弱一档但不脏。 */
+  --csl-tone-muted-core: #fbfbfc;
+  --csl-tone-muted-hi: #e8e9ec;
+  --csl-tone-muted-wash: rgba(190, 196, 204, 0.7);
+  --csl-tone-muted-mid: #c9ced6;
+  --csl-tone-muted-body: #a9b0ba;
+  --csl-tone-muted-edge: #99a1ad;
+  --csl-tone-muted-deep: #8b939f;
+  --csl-tone-muted-glow: #aab2bd;
+}
+
+
+:root[data-theme="light"] {
+  --text-secondary: #555f6d;
+  --border-subtle: #eef0f3;
+  --success: #2f7d4f;
+  --caution: #a2691a;
+  /* `--info`: cool = direction, never quality (see the dark block for the full note). */
+  --info: #3e77b8;
+  /* `--info-mark`: mark-only token, same meaning and same three-fill ratchet as the dark block. */
+  --info-mark: #2a6fd6;
+
+  /*
+   * Light has no room above white: #ffffff against the container #eef1f4 is 1.13, the physical
+   * ceiling. So light keeps the same *direction* (raised = lighter) and leans on the component's
+   * shadow for the rest of the signal. Do not darken it to gain contrast — darkening reads as
+   * pressed in, which is the direction this token exists to avoid.
+   */
+  --surface-raised: #ffffff; /* container --surface-soft #eef1f4 → 1.13, shadow carries the rest */
+
+  /* `--scrim`: same number as the dark block — the mask is one value in both themes, and the dark
+   * block carries the reasons (45% is antd's shipped `colorBgMask`; the ratchet lives in
+   * `tokens.test.ts`). Light still gets its own line because a token that lives in only one block
+   * is not a token (see the header). */
+  --scrim: rgb(0 0 0 / 45%);
+
+  --font-metric-sm: 24px;
+  --font-metric-md: 30px;
+  --font-metric-lg: 42px;
+
+  /* Same six values as the dark block: a size does not change with the theme, and a token that
+   * lives in only one block is not a token (see the header). */
+  --font-body: 12px;
+  --line-body: 1.5;
+  --font-meta: 11px;
+  --line-meta: 1.5;
+  --font-section: 11.5px;
+  --line-section: 1.6;
+  /* 卡片 / 区块标题：13 / 1.4。此前 ui-rules 记为「缺 token、按临时值写」，合并卡要 13 时
+     处处写字面量，字号门禁就会随卡增加而涨——所以补成 token（2026-11-22，Chief）。 */
+  --font-card-title: 13px;
+  --line-card-title: 1.4;
+
+  --warning: var(--caution);
+  /* 卡片状态灯：同一色相压深的一套（白底上白化色阶只有约 1.4:1，立不住）。 */
+  --csl-tone-ok-core: #eaf5ee;
+  --csl-tone-ok-hi: #cfe8d9;
+  --csl-tone-ok-wash: rgba(47, 125, 79, 0.35);
+  --csl-tone-ok-mid: #7fb695;
+  --csl-tone-ok-body: #2f7d4f;
+  --csl-tone-ok-edge: #276b43;
+  --csl-tone-ok-deep: #215c39;
+  --csl-tone-ok-glow: #2f7d4f;
+
+  --csl-tone-warn-core: #f7efe2;
+  --csl-tone-warn-hi: #e8d5b6;
+  --csl-tone-warn-wash: rgba(162, 105, 26, 0.35);
+  --csl-tone-warn-mid: #c09055;
+  --csl-tone-warn-body: #8d5b16;
+  --csl-tone-warn-edge: #7d5013;
+  --csl-tone-warn-deep: #6f4711;
+  --csl-tone-warn-glow: #8d5b16;
+
+  --csl-tone-bad-core: #f9eceb;
+  --csl-tone-bad-hi: #f2cdc9;
+  --csl-tone-bad-wash: rgba(199, 50, 56, 0.3);
+  --csl-tone-bad-mid: #cc6a6d;
+  --csl-tone-bad-body: #a32d32;
+  --csl-tone-bad-edge: #96282d;
+  --csl-tone-bad-deep: #88242a;
+  --csl-tone-bad-glow: #a32d32;
+
+  --csl-tone-muted-core: #f2f3f4;
+  --csl-tone-muted-hi: #d9dce0;
+  --csl-tone-muted-wash: rgba(100, 108, 120, 0.35);
+  --csl-tone-muted-mid: #9aa0a9;
+  --csl-tone-muted-body: #5f6672;
+  --csl-tone-muted-edge: #565c67;
+  --csl-tone-muted-deep: #4d535d;
+  --csl-tone-muted-glow: #5f6672;
+}
+
+/*
+ * One switch for the whole app: the reader asked the system for less motion, so every duration
+ * collapses to zero. Zero, not "shorter" — a shorter movement still moves, and the point is that
+ * the interface stops moving. Easing stays defined so rules keep resolving.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-feedback: 0ms;
+    --motion-enter: 0ms;
+    --motion-exit: 0ms;
+    --motion-overlay: 0ms;
+    --motion-toast-in: 0ms;
+    --motion-toast-out: 0ms;
+  }
+
+}

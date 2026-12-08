@@ -1,0 +1,131 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# Desktop packaging contract for Electron Builder.
+#
+# The deprecation-free rule here: this file only describes what goes into the
+# installed application. Anything the app reads at runtime must either be
+# compiled into `out/` or copied through `extraResources`.
+# Keep in sync with APP_BUNDLE_ID in platform/desktop/appIdentity.ts. Windows also
+# uses this value at runtime for notifications and taskbar grouping.
+appId: com.macrobay.desktop
+productName: MacroBay
+copyright: Copyright © 2026 MacroBay contributors
+
+directories:
+  output: release
+  buildResources: resources
+
+# `pnpm build` already produced everything under `out/`; the packaged app is the
+# Vite main/preload/renderer bundle plus production dependencies.
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+
+# The agent runtime ships a platform-native CLI binary
+# (`@anthropic-ai/claude-agent-sdk-<platform>-<arch>/claude`) that is spawned as a
+# separate process. Archives cannot be executed, so the application directory is
+# left unpacked until the executable path is rewritten for asar.
+asar: false
+
+# Built-in skills are read from `process.resourcesPath/skills` at runtime and from
+# `resources/skills` in development.
+extraResources:
+  - from: resources/skills
+    to: skills
+  # 产品自带的智能体技能（十二生肖各自的 SKILL.md，含辰龙 v2）：运行时从
+  # `process.resourcesPath/skills/product` 只读挂载（见 composition/productSkillsRoot.ts）。
+  # **整目录拷**，所以新增一份技能不需要改这里；目标目录与运行时那个常量一字不差，
+  # `productSkillsPackaging.test.ts` 守住这条对应关系。
+  - from: products/market-intelligence/agents/skills
+    to: skills/product
+  # 产物溯源：写入提交哈希、tag、dirty、版本、构建时刻与平台架构（白名单见
+  # platform/desktop/packaging/buildInfo.ts）。build/ 由 `pnpm build:info` 在打包前生成。
+  - from: build/build-info.json
+    to: build-info.json
+  # 团队形态（ds-bot）：由 `node scripts/release/stage-bypass-dsbot.mjs --dest build/bypass-dsh`
+  # 预先 stage 到 build/ 下（含 LICENSE，Apache-2.0 必须随分发保留）。开关关着时运行期不接管，
+  # 但文件随包走——「产品内置」要求包里先有它。
+  #
+  # 来源是 `build/bypass-dsh`（整目录），不是 `build/bypass-dsh/ds-bot`：app-builder-lib 的
+  # createFilter 会把**来源根目录正下方**的 `node_modules` 整棵过滤掉（`relative === "node_modules"`），
+  # 所以写 `from: build/bypass-dsh/ds-bot` 时 `ds-bot/node_modules` 会被丢掉，包里只剩 package.json
+  # （0.5.0 的 macOS 作业就红在这里）。改成上一层后 `ds-bot/node_modules` 是嵌套路径，不会被过滤，
+  # 产物落点仍是 `bypass-dsh/ds-bot`，`platform/desktop/main/bypassEmbed/bypassEmbedDsBotInstall.ts`
+  # 与 release.yml 里的断言路径都不用动。
+  - from: build/bypass-dsh
+    to: bypass-dsh
+  # 角色头像素材（小道童 / 祖师爷 / 十二生肖）：运行时按 `assets/brand/<file>` 的相对路径读——
+  # 开发期基址是仓库根，打包后基址是 `process.resourcesPath`。整目录只有 636 KB 且全是品牌素材；
+  # 用 filter 只挑那几张，等于再写一份「有哪些头像」的清单，新增一只角色时就会「头像静默退回图形」
+  # ——正是 0.5.1 里那个缺陷的形状。落点与运行时相对路径一字不差，
+  # `scripts/release/brand-avatar-packaging.test.mjs` 钉住。
+  - from: assets/brand
+    to: assets/brand
+
+# No native modules are rebuilt: the app uses Node built-ins only (node:sqlite).
+npmRebuild: false
+
+mac:
+  category: public.app-category.finance
+  icon: resources/icon.icns
+  darkModeSupport: true
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+  # Local builds are unsigned. Set CSC_LINK/CSC_KEY_PASSWORD (and the notarize
+  # block below) to produce a signed, notarized build.
+  identity: null
+  gatekeeperAssess: false
+  hardenedRuntime: false
+
+dmg:
+  # Version-free on purpose: `releases/latest/download/<name>` must keep resolving
+  # after a new tag, so the README can link the asset directly instead of the page.
+  artifactName: ${productName}-${arch}.${ext}
+  window:
+    width: 540
+    height: 380
+  contents:
+    - x: 140
+      y: 190
+      type: file
+    - x: 400
+      y: 190
+      type: link
+      path: /Applications
+
+# Windows builds run natively on Windows (or the Windows CI runner), where pnpm
+# also installs the win32 agent CLI binary. Cross-building on macOS produces a
+# package without that binary.
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: ${productName}-${arch}-setup.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MacroBay
+  # Branded wizard chrome. Without these the assisted pages render as bare dialogs,
+  # which reads as "no guidance" next to installers that ship a header image.
+  installerIcon: resources/icon.ico
+  # Deliberately no `uninstallerIcon`: that setting makes the installer write
+  # $INSTDIR\uninstallerIcon.ico at install time, which dies with "cannot open file for
+  # writing" on hosts running aggressive endpoint agents (written up in
+  # docs-private/05-desktop/packaging-and-installers.md). The cost is only that the
+  # uninstaller entry in Apps & Features falls back to the default icon.
+  installerHeader: resources/installerHeader.bmp
+  installerSidebar: resources/installerSidebar.bmp
+  # The stock app-running probe shells out to PowerShell and kills every process whose
+  # path starts with $INSTDIR; with an unresolved $INSTDIR that false-positives and the
+  # installer blocks on 「无法关闭」. The override replaces it with a taskkill by image name.
+  include: resources/nsis/custom.nsh
+

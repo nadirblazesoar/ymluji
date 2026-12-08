@@ -1,0 +1,94 @@
+// 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+import type { LocalizedText, ProductSettingsNavIntent } from '../product-manifest'
+import type { WorkspacePanelRegistration } from '../workspace/contracts'
+
+export interface GeneratedProductPanelEntry {
+  productId: string
+  registration: WorkspacePanelRegistration
+  load: () => Promise<unknown>
+}
+
+interface PreparedProductPanelEntry extends Omit<GeneratedProductPanelEntry, 'load'> {
+  modulePath: string
+}
+
+export interface GeneratedProductMenuEntry {
+  id: string
+  productId: string
+  productName: LocalizedText
+  title: LocalizedText
+  icon: string
+  order: number
+  routePath: string
+  /**
+   * P2-01 additive：已按平台命名策略补齐的一级菜单能力。
+   * 可选字段保证既有生成产物（缺该字段）继续通过类型与运行期校验；缺省按平台默认值解释。
+   */
+  workspace?: { supportsDetached: boolean; allowMultipleInstances: boolean }
+  /**
+   * 默认首页声明（`docs-private/10-development/home-menu-contract.md`）：菜单项自己声明「我是首页」，
+   * 而不是写成 `defaultHomePageId: 'x'` 字符串 —— 那样「指向一个不在菜单里的页」会成为可达状态。
+   * **只有 `true`**；未声明时字段不存在（不是 `false`）：「没有页声明首页」和「另一页声明了首页」
+   * 是两个不同的问题，落成布尔会让读取处分不清。
+   */
+  home?: true
+  load: () => Promise<unknown>
+}
+
+/**
+ * 产品设置抽屉的**声明**（生成期汇总）：`menus` 只有 id。壳层拿它判断「这个产品有没有可打开的抽屉」，
+ * 并据此决定通知中心那颗「去设置」渲不渲染；菜单名归产品，平台不解析。
+ */
+export interface GeneratedProductSettingsDrawerEntry {
+  productId: string
+  productName: LocalizedText
+  menus: readonly string[]
+}
+
+export interface GeneratedProductSettingsEntry {
+  id: string
+  productId: string
+  productName: LocalizedText
+  title: LocalizedText
+  icon: string
+  order: number
+  /**
+   * 产品声明的业务意图（见 `ProductSettingsNavIntent`）：壳层按它找「该带用户去配置哪一页」，
+   * 而不是在壳里写死某个产品的面板 id。未声明时字段不存在——这页不承担任何带路场景。
+   */
+  navIntent?: ProductSettingsNavIntent
+  load: () => Promise<unknown>
+}
+
+/** 一次性窗口入口（不进菜单）：壳层按 `productId` + `id` 解析，加载后自己拿默认导出渲染。 */
+export interface GeneratedProductWindowEntry {
+  id: string
+  productId: string
+  load: () => Promise<unknown>
+}
+
+interface PreparedProductWindowEntry extends Omit<GeneratedProductWindowEntry, 'load'> {
+  modulePath: string
+}
+
+interface PreparedProductMenuEntry extends Omit<GeneratedProductMenuEntry, 'load'> {
+  modulePath: string
+}
+
+interface PreparedProductSettingsEntry extends Omit<GeneratedProductSettingsEntry, 'load'> {
+  modulePath: string
+}
+
+export interface GeneratedProductRegistry {
+  productIds: readonly string[]
+  menuEntries: readonly PreparedProductMenuEntry[]
+  settingsEntries: readonly PreparedProductSettingsEntry[]
+  panelEntries: readonly PreparedProductPanelEntry[]
+  windowEntries: readonly PreparedProductWindowEntry[]
+  settingsDrawers: readonly GeneratedProductSettingsDrawerEntry[]
+  /**
+   * 工具名 → 字段名 → 两种语言的一句话，由各产品在自己的 manifest 里声明、生成期汇总。
+   * 壳层只读这张表：它不写任何产品字段名，取不到就退回 JSON 摘要。
+   */
+  approvalFieldLabels: Readonly<Record<string, Readonly<Record<string, LocalizedText>>>>
+}

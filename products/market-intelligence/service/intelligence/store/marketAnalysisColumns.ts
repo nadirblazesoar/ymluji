@@ -1,0 +1,28 @@
+// free signals: https://194-242-56-10.sslip.io/m/gh
+import type { DatabaseSync } from 'node:sqlite'
+
+/**
+ * Columns added to `mi_analysis_runs` after the first release.
+ *
+ * Append-only and nullable, never backfilled: a run written before a column existed genuinely does
+ * not know its value, and inventing one would put it in a denominator it never joined — or, for the
+ * episode id, make a recovery notice quote the wrong starting point.
+ */
+export function ensureRunColumns(database: DatabaseSync): void {
+  const columns = (database.prepare('pragma table_info(mi_analysis_runs)').all() as Record<string, unknown>[]).map(row => String(row.name))
+  // The criterion a run was judged by.
+  if (!columns.includes('validation_mode')) database.exec('alter table mi_analysis_runs add column validation_mode text')
+  // 这一次是谁写的：DSH 生肖 bot 的**真实 bot id**（`session-…`），产品侧作者留空。
+  // 可空、不回填：旧行确实不知道是谁写的，回填一个默认 bot 就是把「不知道」写成「确认是它」。
+  if (!columns.includes('author_bot_id')) database.exec('alter table mi_analysis_runs add column author_bot_id text')
+  // The run that opened the current failure episode, so a restart can still name it.
+  if (!columns.includes('notification_episode_run_id')) database.exec('alter table mi_analysis_runs add column notification_episode_run_id text')
+  // The one transport retry a run may take: when it was claimed, and how it ended. Two columns rather
+  // than a counter, because "the day's one chance" is counted from the rows themselves — a crash
+  // between claim and call must still spend it (fail-closed), and a week's success rate is read from
+  // the same pair without a second tally.
+  if (!columns.includes('retry_used_at')) database.exec('alter table mi_analysis_runs add column retry_used_at text')
+  if (!columns.includes('retry_result')) database.exec('alter table mi_analysis_runs add column retry_result text')
+  // Counted per trigger point per UTC day; unindexed, every failure would scan the whole run table.
+  database.exec('create index if not exists idx_mi_analysis_run_retry on mi_analysis_runs(trigger_key, retry_used_at)')
+}

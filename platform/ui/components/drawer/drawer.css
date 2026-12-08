@@ -1,0 +1,111 @@
+/*
+ * 抽屉的外观只做三件事：标题行排版、内容内边距两档、无头档的读屏名隐藏。
+ *
+ * 宽度不在这里写——像素表只有 `Drawer.tsx` 一处，写成 `min(<档位>px, 94vw)`。
+ * 关闭键的样式归 `IconButton`，本文件不重复一套焦点环或尺寸。
+ */
+/*
+ * 标题行与右端动作槽的比例（`ui-conventions.md`「Header action slots」）：
+ * - 标题先截断：`flex: 1 1 auto; min-width: 0`；
+ * - 动作槽只在到 45% 上限时截断：`flex: 0 0 auto; max-width: 45cqw`；
+ * - 关闭键永不移动：`flex: none`。
+ *
+ * **45 必须相对「头」算，不能相对动作分组算**（2026-11-08 实测退回）：分组是 `flex: none`，
+ * 宽度由内容决定；百分比对宽度未定的盒子会先按内容算，于是上限变成「分组宽 × 45%」，分组却
+ * 保留未压缩的宽度，中间留出一块空白，关闭键被推到中间（602px 头实测 ✕ 距右缘 160.8px）。
+ * 所以把头声明成容器（`container-type: inline-size`），上限用 `45cqw`——参照物是头的宽度，
+ * 而头的宽度是确定的。
+ *
+ * 缩短优先级是 **关闭键 > 动作 > 标题**。动作槽与关闭键之间的 12px 由组件决定：
+ * 头内其余间隙是 8，12 只用来分开「针对内容的动作」与「针对窗口的控件」。
+ */
+.drawer .ant-drawer-header {
+  /* 动作槽的 45cqw 以此为容器：参照物必须是「头」这个有确定宽度的盒子。 */
+  container-type: inline-size;
+}
+.drawer__title-row {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.drawer__header-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 槽是通用的，尺寸由规则定，不由今天那句文案定：下一个产品的动作更长时，仍必须标题先截断。 */
+.drawer__actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-width: 0;
+  max-width: 45cqw;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.drawer__actions > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawer__title-extra {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 无头抽屉的标题只给读屏：视觉隐藏，但仍作为 `aria-labelledby` 的落点。 */
+.drawer__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 内容内边距两档：默认留白，`flush` 交给内容自己（预览、编辑器这类自带 chrome 的正文）。 */
+.drawer__panel--default .ant-drawer-body {
+  padding: 16px;
+}
+
+.drawer__panel--flush .ant-drawer-body {
+  padding: 0;
+}
+
+/*
+ * 无过渡档（`motion={false}`）：只把「动」关掉。
+ *
+ * 里面挂原生子视图时，HTML 过渡只会让两边错位——面板在滑、视图已在终点（或反过来），
+ * 而量坐标必须落在终值上。关掉过渡后两者同时到位，不再需要「等 350ms」这类时限去追动画。
+ * 遮罩一起关：半透明的渐入也会让「面板已到位」这件事看起来慢半拍。
+ */
+.drawer--instant .ant-drawer-content-wrapper,
+.drawer--instant .ant-drawer-mask {
+  transition: none !important;
+  animation: none !important;
+}
